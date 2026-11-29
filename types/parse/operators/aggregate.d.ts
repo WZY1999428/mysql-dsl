@@ -80,6 +80,7 @@ interface NormalJoin {
     query?: Query<unknown>;
     /** 连表需要额外生成的映射字段/聚合字段（支持配置多个） */
     select?: JoinSelectOption[];
+    group?: string[];
 }
 interface SelfJoin {
     table: string;
@@ -89,6 +90,7 @@ interface SelfJoin {
     query?: Query<unknown>;
     /** 连表需要额外生成的映射字段/聚合字段（支持配置多个） */
     select?: JoinSelectOption[];
+    group?: string[];
 }
 export type JsonArrayAggFields = Record<string, string> | string;
 export type Join = NormalJoin | SelfJoin;

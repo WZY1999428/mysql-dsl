@@ -13,6 +13,11 @@
       "types": "./types/schema/index.d.ts",
       "import": "./dist/esm/schema/index.js",
       "require": "./dist/cjs/schema/index.js"
+    },
+    "./model": {
+      "types": "./types/model/index.d.ts",
+      "import": "./dist/esm/model/index.js",
+      "require": "./dist/cjs/model/index.js"
     }
   },
   "scripts": {

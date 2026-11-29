@@ -5,7 +5,7 @@ import { throwError, quote } from "../utils/index.js";
 import type { Select } from "./operators/conditional.js";
 import { SelectMode } from "./operators/conditional.js";
 import { parse } from "./parseQuery.js"
-
+import { parseJoinSelectType } from "./parseJoin.js"
 
 // 聚合函数映射
 const aggregateMap = {
@@ -41,7 +41,6 @@ export default function parseSelect(
     if (aggregate && (!val.fields || val.fields.length !== 1)) {
         throwError(`"${selectMode}" operator at "${key}" requires exactly one field.`);
     }
-
 
     let limitStr = "";
 

@@ -1,6 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.QueryOperatorMap = exports.SelectMode = void 0;
+exports.QueryOperatorMap = exports.SelectMode = exports.SelectType = void 0;
+var SelectType;
+(function (SelectType) {
+    SelectType[SelectType["raw"] = 0] = "raw";
+    SelectType[SelectType["array"] = 1] = "array";
+    SelectType[SelectType["jsonObject"] = 2] = "jsonObject";
+    SelectType[SelectType["jsonArray"] = 3] = "jsonArray";
+})(SelectType || (exports.SelectType = SelectType = {}));
 var SelectMode;
 (function (SelectMode) {
     SelectMode["select"] = "select";

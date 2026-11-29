@@ -1,6 +1,11 @@
 import { Query } from "./index.js";
 import type { Join } from "./aggregate.js";
-export type SelectType = "raw" | "jsonObject" | "jsonArray" | "count";
+export declare enum SelectType {
+    "raw" = 0,
+    "array" = 1,
+    "jsonObject" = 2,
+    "jsonArray" = 3
+}
 export declare enum SelectMode {
     select = "select",
     exists = "exists",

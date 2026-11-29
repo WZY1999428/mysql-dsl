@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.parseJoinSelectType = parseJoinSelectType;
 const index_js_1 = require("../utils/index.js");
 const parseQuery_js_1 = __importDefault(require("./parseQuery.js"));
 const aggregate_js_1 = require("./operators/aggregate.js");
@@ -101,63 +102,64 @@ function parseJoinSelect(joinItem) {
     }
     // 获取别名
     const alias = joinItem.as || joinItem.table;
-    return joinItem.select.map(item => {
-        // 1. 如果是 JSON 数组聚合类型（默认）
-        if (item.type === 'jsonArray' || item.type === 'jsonObject' || !item.type) {
-            if (!item.fields || Object.keys(item.fields).length === 0) {
-                throw new Error(`select fields is required for json_array on table ${joinItem.table}`);
-            }
-            // 提取主键或任意第一个字段作为 COUNT 的依据（例如 r.id）
-            const firstField = item.countField || Object.values(item.fields)[0];
-            if (!firstField) {
-                throw new Error(`select fields is required for json_array on table ${joinItem.table}`);
-            }
-            // 组装 JSON_OBJECT('id', r.id, 'name', r.name)
-            const jsonObjectArgs = Object.entries(item.fields)
-                .map(([key, val]) => `'${key}', ${(0, index_js_1.quote)(val)}`)
-                .join(", ");
-            if (item.type === "jsonObject") {
-                if (!item.alias) {
-                    throw new Error(`select as is required for jsonObject type on table ${joinItem.table}`);
-                }
-                // 生成你需要的 IF(...) 语句
-                return `IF(ISNULL(${(0, index_js_1.quote)(firstField)}) , NULL, JSON_OBJECT(${jsonObjectArgs})) AS ${(0, index_js_1.quote)(item.alias)}`;
-            }
-            else {
-                if (!item.alias) {
-                    throw new Error(`select as is required for jsonArray type on table ${joinItem.table}`);
-                }
-                // 生成你需要的 IF(...) 语句
-                return `IF(COUNT(${(0, index_js_1.quote)(firstField)}) = 0, JSON_ARRAY(), JSON_ARRAYAGG(JSON_OBJECT(${jsonObjectArgs}))) AS ${(0, index_js_1.quote)(item.alias)}`;
-            }
+    return joinItem.select.map(item => parseJoinSelectType(item, alias, joinItem.table));
+}
+function parseJoinSelectType(item, alias, table) {
+    // 1. 如果是 JSON 数组聚合类型（默认）
+    if (item.type === 'jsonArray' || item.type === 'jsonObject' || !item.type) {
+        if (!item.fields || Object.keys(item.fields).length === 0) {
+            throw new Error(`select fields is required for json_array on table ${table}`);
         }
-        // 2. 如果是 非对象数组内容
-        if (item.type === "array") {
+        // 提取主键或任意第一个字段作为 COUNT 的依据（例如 r.id）
+        const firstField = item.countField || Object.values(item.fields)[0];
+        if (!firstField) {
+            throw new Error(`select fields is required for json_array on table ${table}`);
+        }
+        // 组装 JSON_OBJECT('id', r.id, 'name', r.name)
+        const jsonObjectArgs = Object.entries(item.fields)
+            .map(([key, val]) => `'${key}', ${(0, index_js_1.quote)(val)}`)
+            .join(", ");
+        if (item.type === "jsonObject") {
             if (!item.alias) {
-                throw new Error(`select as is required for array type on table ${joinItem.table}`);
+                throw new Error(`select as is required for jsonObject type on table ${table}`);
             }
-            const countTarget = item.fields ? Object.values(item.fields)[0] : `${alias}.id`;
-            return `IF(COUNT(${(0, index_js_1.quote)(countTarget)}) = 0, JSON_ARRAY(), JSON_ARRAYAGG(${(0, index_js_1.quote)(countTarget)})) AS ${(0, index_js_1.quote)(item.alias)}`;
+            // 生成你需要的 IF(...) 语句
+            return `IF(ISNULL(${(0, index_js_1.quote)(firstField)}) , NULL, JSON_OBJECT(${jsonObjectArgs})) AS ${(0, index_js_1.quote)(item.alias)}`;
         }
-        // 2. 如果只是简单 COUNT
-        if (item.type === 'count') {
+        else {
             if (!item.alias) {
-                throw new Error(`select as is required for count type on table ${joinItem.table}`);
+                throw new Error(`select as is required for jsonArray type on table ${table}`);
             }
-            const countTarget = item.fields ? Object.values(item.fields)[0] : `${alias}.id`;
-            return `COUNT(${(0, index_js_1.quote)(countTarget)}) AS ${(0, index_js_1.quote)(item.alias)}`;
+            // 生成你需要的 IF(...) 语句
+            return `IF(COUNT(${(0, index_js_1.quote)(firstField)}) = 0, JSON_ARRAY(), JSON_ARRAYAGG(JSON_OBJECT(${jsonObjectArgs}))) AS ${(0, index_js_1.quote)(item.alias)}`;
         }
-        // 3. 🌟 新增：RAW（原始字段类型），不进行聚合，直接查出字段
-        if (item.type === 'raw') {
-            if (!item.fields || Object.keys(item.fields).length === 0) {
-                throw new Error(`select fields is required for raw type on table ${joinItem.table}`);
-            }
-            // 组装成：`user`.`username` AS `username`, `user`.`age` AS `age`
-            return Object.entries(item.fields)
-                .map(([aliasName, fieldPath]) => `${(0, index_js_1.quote)(fieldPath)} AS ${(0, index_js_1.quote)(aliasName)}`)
-                .join(", ");
+    }
+    // 2. 如果是 非对象数组内容
+    if (item.type === "array") {
+        if (!item.alias) {
+            throw new Error(`select as is required for array type on table ${table}`);
         }
-        throw new Error(`Unsupported join select type: ${item.type}`);
-    });
+        const countTarget = item.fields ? Object.values(item.fields)[0] : `${alias}.id`;
+        return `COALESCE(JSON_ARRAYAGG(${(0, index_js_1.quote)(countTarget)}), JSON_ARRAY()) AS ${(0, index_js_1.quote)(item.alias)}`;
+    }
+    // 2. 如果只是简单 COUNT
+    if (item.type === 'count') {
+        if (!item.alias) {
+            throw new Error(`select as is required for count type on table ${table}`);
+        }
+        const countTarget = item.fields ? Object.values(item.fields)[0] : `${alias}.id`;
+        return `COUNT(${(0, index_js_1.quote)(countTarget)}) AS ${(0, index_js_1.quote)(item.alias)}`;
+    }
+    // 3. 🌟 新增：RAW（原始字段类型），不进行聚合，直接查出字段
+    if (item.type === 'raw') {
+        if (!item.fields || Object.keys(item.fields).length === 0) {
+            throw new Error(`select fields is required for raw type on table ${table}`);
+        }
+        // 组装成：`user`.`username` AS `username`, `user`.`age` AS `age`
+        return Object.entries(item.fields)
+            .map(([aliasName, fieldPath]) => `${(0, index_js_1.quote)(fieldPath)} AS ${(0, index_js_1.quote)(aliasName)}`)
+            .join(", ");
+    }
+    throw new Error(`Unsupported join select type: ${item.type}`);
 }
 exports.default = parseJoin;

@@ -106,6 +106,7 @@ interface NormalJoin {
     query?: Query<unknown>,
     /** 连表需要额外生成的映射字段/聚合字段（支持配置多个） */
     select?: JoinSelectOption[];
+    group?: string[];
 }
 
 // 2. 定义特殊的 Self Join
@@ -117,6 +118,7 @@ interface SelfJoin {
     query?: Query<unknown>,
     /** 连表需要额外生成的映射字段/聚合字段（支持配置多个） */
     select?: JoinSelectOption[];
+    group?: string[];
 }
 
 // 3. 组合导出

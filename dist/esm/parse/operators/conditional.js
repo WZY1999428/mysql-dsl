@@ -1,3 +1,10 @@
+export var SelectType;
+(function (SelectType) {
+    SelectType[SelectType["raw"] = 0] = "raw";
+    SelectType[SelectType["array"] = 1] = "array";
+    SelectType[SelectType["jsonObject"] = 2] = "jsonObject";
+    SelectType[SelectType["jsonArray"] = 3] = "jsonArray";
+})(SelectType || (SelectType = {}));
 export var SelectMode;
 (function (SelectMode) {
     SelectMode["select"] = "select";
